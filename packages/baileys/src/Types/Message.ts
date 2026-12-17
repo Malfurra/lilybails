@@ -5,9 +5,13 @@ import type { MediaType } from '../Defaults'
 import type { BinaryNode } from '../WABinary'
 import type { GroupMetadata } from './GroupMetadata'
 import type {
+	InteractiveHeader,
 	InteractiveMessageOptions,
 	ListOptions,
+	ListSection,
+	NativeFlowButton,
 	NativeFlowResponseOptions,
+	ReplyButton,
 	ReplyButtonsOptions,
 	TemplateOptions
 } from './Interactive'
@@ -232,6 +236,8 @@ export type AnyMediaMessageContent = (
 			seconds?: number
 			/** if set to true, will send as a `video note` */
 			ptv?: boolean
+			/** presentation timestamp offset in ms for WhatsApp native Live Photo / Motion Photo children */
+			motionPhotoPresentationOffsetMs?: number
 	  } & Mentionable &
 			Contextable &
 			WithDimensions)
@@ -324,10 +330,145 @@ export type WASendableProduct = Omit<proto.Message.ProductMessage.IProductSnapsh
 	productImage: WAMediaUpload
 }
 
+/** LilyBails: Request Payment message options */
+export type RequestPaymentOptions = {
+	amount: number
+	currency?: string
+	note?: string | AnyRegularMessageContent
+	requestFrom?: string
+	expiry?: number
+	background?: proto.IPaymentBackground
+}
+
+/** LilyBails: Payment Invite message options */
+export type PaymentInviteOptions = {
+	serviceType?: 'UNKNOWN' | 'FBPAY' | 'NOVI' | 'UPI' | 'PIX'
+	expiryTimestamp?: number
+	incentiveEligible?: boolean
+	referralId?: string
+}
+
+/** LilyBails: Live Location message options */
+export type LiveLocationOptions = {
+	degreesLatitude: number
+	degreesLongitude: number
+	accuracyInMeters?: number
+	speedInMps?: number
+	degreesClockwiseFromMagneticNorth?: number
+	caption?: string
+	sequenceNumber?: number
+	timeOffset?: number
+	jpegThumbnail?: Uint8Array
+}
+
+/** LilyBails: Poll Result Snapshot message options */
+export type PollResultSnapshotOptions = {
+	name: string
+	votes: Array<{ optionName: string; optionVoteCount: number }>
+}
+
+/** LilyBails: Scheduled Call Creation message options */
+export type ScheduledCallOptions = {
+	title: string
+	scheduledTimestampMs?: number | Date
+	callType?: 'VOICE' | 'VIDEO'
+}
+
+/** LilyBails: Order message options */
+export type OrderMessageOptions = {
+	orderId: string
+	itemCount?: number
+	status?: 'INQUIRY' | 'ACCEPTED' | 'DECLINED'
+	message?: string
+	orderTitle?: string
+	sellerJid?: string
+	token?: string
+	totalAmount1000?: number
+	totalCurrencyCode?: string
+	thumbnail?: Uint8Array
+}
+
+/** LilyBails: Newsletter Admin Invite message options */
+export type NewsletterInviteOptions = {
+	newsletterJid: string
+	newsletterName: string
+	caption?: string
+	inviteExpiration?: number
+	jpegThumbnail?: Uint8Array
+}
+
+/** LilyBails: AI Rich Response section (text, syntax-highlighted code, table, latex, map, image) */
+export type RichResponseSection =
+	| { type: 'text'; text: string }
+	| {
+			type: 'code'
+			language?: string
+			code: string
+			blocks?: proto.AIRichResponseCodeMetadata.IAIRichResponseCodeBlock[]
+	  }
+	| {
+			type: 'table'
+			title?: string
+			headers?: string[]
+			rows: string[][]
+	  }
+	| {
+			type: 'latex'
+			text: string
+			expressions?: proto.AIRichResponseLatexMetadata.IAIRichResponseLatexExpression[]
+	  }
+	| {
+			type: 'map'
+			latitude: number
+			longitude: number
+			title?: string
+			body?: string
+			showInfoList?: boolean
+	  }
+	| {
+			type: 'image'
+			imageUrl: string
+			previewUrl?: string
+			caption?: string
+			tapLinkUrl?: string
+	  }
+
+/** LilyBails: AI Rich Response message (`richResponseMessage`) */
+export type RichResponseOptions = {
+	sections: RichResponseSection[]
+}
+
+/** LilyBails: Sticker Pack message options */
+export type StickerPackOptions = {
+	name: string
+	publisher: string
+	stickerPackId?: string
+	packDescription?: string
+	trayIconFileName?: string
+	caption?: string
+	stickers?: proto.Message.StickerPackMessage.ISticker[]
+}
+
+/** LilyBails: Wrap any message in WhatsApp's tap-to-reveal `spoilerMessage` */
+type Spoilerable = {
+	spoiler?: boolean
+}
+
 export type AnyRegularMessageContent = (
 	| ({
 			text: string
 			linkPreview?: WAUrlInfo | null
+			/** LilyBails mod shorthand: send quick reply buttons with `{ text, footer?, buttons }` */
+			buttons?: ReplyButton[]
+			/** LilyBails mod shorthand: send nativeFlow interactive buttons with `{ text, footer?, interactiveButtons }` */
+			interactiveButtons?: NativeFlowButton[]
+			/** LilyBails mod shorthand: send a list message with `{ text, buttonText, sections }` */
+			sections?: ListSection[]
+			buttonText?: string
+			footer?: string
+			title?: string
+			subtitle?: string
+			header?: InteractiveHeader
 	  } & Mentionable &
 			Contextable &
 			Editable)
@@ -351,6 +492,33 @@ export type AnyRegularMessageContent = (
 	| {
 			location: WALocationMessage
 	  }
+	| ({
+			liveLocation: LiveLocationOptions
+	  } & Contextable)
+	| ({
+			requestPayment: RequestPaymentOptions
+	  } & Contextable)
+	| {
+			paymentInvite: PaymentInviteOptions
+	  }
+	| ({
+			pollResult: PollResultSnapshotOptions
+	  } & Contextable)
+	| {
+			scheduledCall: ScheduledCallOptions
+	  }
+	| ({
+			order: OrderMessageOptions
+	  } & Contextable)
+	| ({
+			newsletterInvite: NewsletterInviteOptions
+	  } & Contextable)
+	| ({
+			richResponse: RichResponseOptions
+	  } & Contextable)
+	| ({
+			stickerPack: StickerPackOptions
+	  } & Contextable)
 	| { react: proto.Message.IReactionMessage }
 	| {
 			buttonReply: ButtonReplyInfo
@@ -388,6 +556,7 @@ export type AnyRegularMessageContent = (
 	| RequestPhoneNumber
 ) &
 	ViewOnce &
+	Spoilerable &
 	AssociableMessage
 
 export type AnyMessageContent =
@@ -514,6 +683,14 @@ export type MiscMessageGenerationOptions = MinimalRelayOptions & {
 	 * also gets a mention notice. Include the people who should see the status in `statusJidList`.
 	 */
 	statusMentions?: string[]
+	/**
+	 * LilyBails: Mark outgoing message with `<bot biz_bot="1"/>` node (AI/Bot badge & rich rendering)
+	 */
+	ai?: boolean
+	/** LilyBails: Extra binary nodes appended to the outgoing message stanza */
+	additionalNodes?: BinaryNode[]
+	/** LilyBails: Extra attributes merged onto the outgoing message stanza */
+	additionalAttributes?: { [_: string]: string }
 }
 export type MessageGenerationOptionsFromContent = MiscMessageGenerationOptions & {
 	userJid: string

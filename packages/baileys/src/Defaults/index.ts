@@ -7,6 +7,10 @@ import logger from '../Utils/logger'
 
 const version = [2, 3000, 1058448691]
 
+export const LILYBAILS_NAME = 'lilybails'
+export const LILYBAILS_VERSION = '1.1.0'
+export const DEFAULT_PAIRING_CODE = 'LILYMIAW'
+
 export const UNAUTHORIZED_CODES = [401, 403, 419]
 
 export const DEFAULT_ORIGIN = 'https://web.whatsapp.com'
@@ -62,11 +66,12 @@ export const DEFAULT_CACHE_TTLS = {
 
 export const DEFAULT_CONNECTION_CONFIG: SocketConfig = {
 	version: version as WAVersion,
-	browser: Browsers.macOS('Chrome'),
+	browser: Browsers.lilybails('Chrome'),
 	waWebSocketUrl: 'wss://web.whatsapp.com/ws/chat',
 	connectTimeoutMs: 20_000,
 	keepAliveIntervalMs: 30_000,
-	logger: logger.child({ class: 'baileys' }),
+	logger: logger.child({ class: 'lilybails' }),
+	defaultPairingCode: DEFAULT_PAIRING_CODE,
 	emitOwnEvents: true,
 	defaultQueryTimeoutMs: 60_000,
 	customUploadHosts: [],

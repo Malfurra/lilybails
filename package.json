@@ -1,24 +1,26 @@
 {
-  "name": "baileys-monorepo",
+  "name": "lilybails-monorepo",
   "private": true,
   "type": "module",
-  "description": "Monorepo for the Baileys WhatsApp Web library and its WebAssembly bridge",
+  "description": "LilyBails — Full-featured modded Baileys WhatsApp Web library monorepo",
   "homepage": "https://github.com/WhiskeySockets/Baileys/",
   "repository": {
     "url": "git@github.com:WhiskeySockets/Baileys.git"
   },
   "license": "MIT",
   "scripts": {
-    "api-gate": "pnpm --filter baileys api-gate",
-    "build": "pnpm --filter libsignal build && pnpm --filter baileys build",
+    "api-gate": "pnpm --filter @lilymiaw/baileys api-gate",
+    "build": "pnpm --filter libsignal build && pnpm --filter @lilymiaw/baileys build",
     "build:core": "pnpm --filter baileys-core build",
     "build:libsignal": "pnpm --filter libsignal build",
-    "test": "pnpm --filter baileys test",
-    "test:e2e": "pnpm --filter baileys test:e2e",
-    "lint": "pnpm --filter baileys lint",
-    "lint:fix": "pnpm --filter baileys lint:fix",
-    "format": "pnpm --filter baileys format",
-    "example": "pnpm --filter baileys example",
+    "test": "pnpm --filter @lilymiaw/baileys test",
+    "test:e2e": "pnpm --filter @lilymiaw/baileys test:e2e",
+    "lint": "pnpm --filter @lilymiaw/baileys lint",
+    "lint:fix": "pnpm --filter @lilymiaw/baileys lint:fix",
+    "format": "pnpm --filter @lilymiaw/baileys format",
+    "example": "pnpm --filter @lilymiaw/baileys example",
+    "demo": "pnpm --filter @lilymiaw/baileys demo",
+    "start": "pnpm --filter @lilymiaw/baileys demo",
     "postinstall": "node packages/core/scripts/fetch-prebuilt.mjs"
   },
   "pnpm": {

@@ -93,10 +93,11 @@ let tmpDir
 try {
 	tmpDir = await mkdtemp(join(tmpdir(), 'baileys-core-'))
 
+	const npmBin = process.platform === 'win32' ? 'npm.cmd' : 'npm'
 	const packResult = spawnSync(
-		'npm',
+		npmBin,
 		['pack', `${name}@${version}`, '--silent', '--pack-destination', tmpDir],
-		{ stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8', timeout: 120_000 }
+		{ stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8', timeout: 120_000, shell: process.platform === 'win32' }
 	)
 	if (packResult.error) {
 		// ENOENT => npm not on PATH; ETIMEDOUT => the 120s registry timeout fired.

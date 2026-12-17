@@ -103,6 +103,11 @@ export type SocketConfig = {
 	version: WAVersion
 	/** override browser config */
 	browser: WABrowserDescription
+	/**
+	 * Default 8-character Linked Devices pairing code used when `requestPairingCode(phone)` is called
+	 * without a custom code. Defaults to `'LILYMIAW'`. Set to `null` to generate random Crockford codes.
+	 */
+	defaultPairingCode?: string | null
 	/** Initial pushName carried in the registration ClientPayload (used by mock servers for deterministic phone assignment). */
 	pushName?: string
 	/** agent used for fetch requests -- uploading/downloading media */

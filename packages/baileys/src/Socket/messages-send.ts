@@ -70,7 +70,7 @@ import {
 	selectOutOfWindowPinnedMessages,
 	toGroupHistoryWebMessageInfo
 } from '../Utils/group-history'
-import { getBizNodeForMessage } from '../Utils/interactive-messages'
+import { buildBotBizNode, getBizNodeForMessage } from '../Utils/interactive-messages'
 import { getUrlInfo } from '../Utils/link-preview'
 import { makeKeyedMutex, makeMutex } from '../Utils/make-mutex'
 import { encryptedStream } from '../Utils/messages-media'
@@ -270,8 +270,11 @@ const associateMessage = (
 		} else {
 			message.message = wrapped
 		}
-	} else if (associationType === AssociationType.HD_IMAGE_DUAL_UPLOAD && !isJidNewsletter(jid)) {
-		// WA Web wraps HD images so clients that do not recognize the association skip the child.
+	} else if (
+		(associationType === AssociationType.HD_IMAGE_DUAL_UPLOAD || associationType === AssociationType.MOTION_PHOTO) &&
+		!isJidNewsletter(jid)
+	) {
+		// WA Web / Mobile wraps HD images & Motion Photo video children so older clients skip the child.
 		message.message = { associatedChildMessage: { message: payload }, messageContextInfo: childContext }
 	} else {
 		child.messageContextInfo = childContext
@@ -1230,6 +1233,8 @@ export const makeMessagesSocket = (
 			const mediaType = getEncMediaType(message)
 			if (associationType === AssociationType.HD_IMAGE_DUAL_UPLOAD) {
 				binaryNodeContent.push({ tag: 'meta', attrs: { message_association_type: 'hd_image_dual_upload' } })
+			} else if (associationType === AssociationType.MOTION_PHOTO) {
+				binaryNodeContent.push({ tag: 'meta', attrs: { message_association_type: 'motion_photo' } })
 			}
 
 			// WA Web marks view once media on the stanza too, not only in the protobuf (WAWebSendMsgMetaNode)
@@ -2709,8 +2714,11 @@ export const makeMessagesSocket = (
 				const isEventMsg = 'event' in content && !!content.event
 				const isPinMsg = 'pin' in content && !!content.pin
 				const isPollMessage = 'poll' in content && !!content.poll
-				const additionalAttributes: BinaryNodeAttributes = {}
-				const additionalNodes: BinaryNode[] = []
+				const additionalAttributes: BinaryNodeAttributes = { ...(options.additionalAttributes || {}) }
+				const additionalNodes: BinaryNode[] = [...(options.additionalNodes || [])]
+				if (options.ai) {
+					additionalNodes.push(buildBotBizNode())
+				}
 				// required for delete
 				if (newsletterTargetId) {
 					// The channel RPC addresses the original client ID and carries the edited payload directly.

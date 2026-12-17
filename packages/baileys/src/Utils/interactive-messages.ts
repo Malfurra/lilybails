@@ -50,7 +50,10 @@ const BUTTON_NAME_TO_NATIVE_FLOW: { readonly [name: string]: string } = {
 	api_signup: 'api_signup',
 	inapp_signup: 'inapp_signup',
 	cta_app: 'cta_app',
-	form_message: 'form_message'
+	form_message: 'form_message',
+	cta_reminder: 'cta_reminder',
+	cta_cancel_reminder: 'cta_cancel_reminder',
+	address_message: 'address_message'
 }
 
 /** The `<biz>` flow name that accepts any button set on the receiving side */
@@ -125,6 +128,119 @@ export const buildNativeFlowButton = (
 			return {
 				name: 'send_location',
 				buttonParamsJson: JSON.stringify(button.text ? { display_text: button.text } : {})
+			}
+		case 'open_webview':
+			return {
+				name: 'open_webview',
+				buttonParamsJson: JSON.stringify({
+					title: button.title,
+					link: {
+						in_app_webview: button.inAppWebview ?? true,
+						url: button.url
+					},
+					...(button.presentation ? { webview_presentation: button.presentation } : {})
+				})
+			}
+		case 'flow':
+			return {
+				name: 'galaxy_message',
+				buttonParamsJson: JSON.stringify({
+					mode: button.mode ?? 'published',
+					flow_message_version: button.flowMessageVersion ?? '3',
+					flow_token: button.flowToken ?? `lily_${Date.now()}`,
+					flow_id: button.flowId,
+					flow_cta: button.text,
+					flow_action: button.flowAction ?? 'navigate',
+					...(button.screen || button.data
+						? {
+								flow_action_payload: {
+									...(button.screen ? { screen: button.screen } : {}),
+									...(button.data ? { data: button.data } : {})
+								}
+							}
+						: {})
+				})
+			}
+		case 'cta_reminder':
+			return {
+				name: 'cta_reminder',
+				buttonParamsJson: JSON.stringify({ display_text: button.text, ...(button.id ? { id: button.id } : {}) })
+			}
+		case 'cta_cancel_reminder':
+			return {
+				name: 'cta_cancel_reminder',
+				buttonParamsJson: JSON.stringify({ display_text: button.text, ...(button.id ? { id: button.id } : {}) })
+			}
+		case 'address_message':
+			return {
+				name: 'address_message',
+				buttonParamsJson: JSON.stringify({
+					...(button.text ? { display_text: button.text } : {}),
+					...(button.id ? { id: button.id } : {})
+				})
+			}
+		case 'catalog_message':
+			return {
+				name: 'catalog_message',
+				buttonParamsJson: JSON.stringify({
+					...(button.text ? { display_text: button.text } : {}),
+					...(button.thumbnailProductRetailerId
+						? { thumbnail_product_retailer_id: button.thumbnailProductRetailerId }
+						: {})
+				})
+			}
+		case 'cta_catalog':
+			return {
+				name: 'cta_catalog',
+				buttonParamsJson: JSON.stringify({
+					business_phone_number: button.businessPhoneNumber,
+					...(button.text ? { display_text: button.text } : {})
+				})
+			}
+		case 'review_and_pay':
+			return {
+				name: 'review_and_pay',
+				buttonParamsJson: JSON.stringify({
+					reference_id: button.referenceId,
+					type: button.orderType ?? 'physical-goods',
+					currency: button.currency,
+					total_amount: { value: Math.round(button.totalAmount * 100), offset: 100 },
+					...(button.paymentConfiguration ? { payment_configuration: button.paymentConfiguration } : {}),
+					order: {
+						status: 'payment_requested',
+						items: button.items.map((item, idx) => ({
+							retailer_id: item.retailerId ?? `item_${idx + 1}`,
+							name: item.name,
+							amount: { value: Math.round(item.amount * 100), offset: 100 },
+							quantity: item.quantity
+						})),
+						subtotal: { value: Math.round(button.totalAmount * 100), offset: 100 }
+					}
+				})
+			}
+		case 'payment_info':
+			return {
+				name: 'payment_info',
+				buttonParamsJson: JSON.stringify({
+					reference_id: button.referenceId,
+					currency: button.currency,
+					total_amount: { value: Math.round(button.totalAmount * 100), offset: 100 },
+					...(button.paymentSettings ? { payment_settings: button.paymentSettings } : {})
+				})
+			}
+		case 'call_permission_request':
+			return {
+				name: 'call_permission_request',
+				buttonParamsJson: JSON.stringify({ has_multiple: button.hasMultiple ?? false })
+			}
+		case 'form_message':
+			return {
+				name: 'form_message',
+				buttonParamsJson: JSON.stringify({
+					title: button.title,
+					...(button.id ? { id: button.id } : {}),
+					...(button.fields ? { fields: button.fields } : {})
+				})
 			}
 	}
 }
@@ -524,6 +640,12 @@ export const getBizNodeForMessage = (message: WAMessageContent | null | undefine
 
 	return undefined
 }
+
+/** `<bot biz_bot="1"/>` node used by LilyBails `ai: true` rich/bot messages */
+export const buildBotBizNode = (): BinaryNode => ({
+	tag: 'bot',
+	attrs: { biz_bot: '1' }
+})
 
 const isWebMessageInfo = (value: proto.IWebMessageInfo | WAMessageContent): value is proto.IWebMessageInfo =>
 	'key' in value || 'message' in value

@@ -1,70 +1,111 @@
-<h1>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/WhiskeySockets/Baileys/refs/heads/master/Media/readme-banner-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/WhiskeySockets/Baileys/refs/heads/master/Media/readme-banner-light.png">
-    <img alt="Baileys, the TypeScript library for the WhatsApp Web API. Recommended for production by the Baileys maintainer: Polymorfa." src="https://raw.githubusercontent.com/WhiskeySockets/Baileys/refs/heads/master/Media/readme-banner-light.png">
-  </picture>
-</h1>
+# 🐱 LilyBails (`@lilymiaw/baileys`) — Supercharged Full-Featured Mod Baileys
 
-> **Tip:** Baileys is back in active development. See the [project status](https://baileys.wiki/status) for the December 2026 release run and who maintains it.
+**LilyBails** adalah modifikasi lengkap dari **Baileys v7.2.2** (dengan Rust/WASM `baileys-core`, `libsignal`, `protococktail`, dan `baileys-voip`) yang menggabungkan **seluruh fitur Baileys resmi + fitur-fitur mod Baileys terlengkap di seluruh dunia**:
 
-Baileys is a TypeScript library (with a Rust core) for interacting with the WhatsApp Web API.
+- 🔑 **Default Custom Pairing Code `LILYMIAW` (`LILY-MIAW`)** via Perangkat Tertaut (Linked Devices), dengan nama perangkat **`LilyBails`**
+- 🎮 **Clickable In-WhatsApp Game Engine (8 Game Klik Langsung di WA + 4 Game HTML5 WebView)** — main game klik-klik kayak web HTML langsung di dalam WhatsApp!
+- 📸 **Video to Live Photo (`sendLivePhoto` / `videoToLivePhoto`)** — mendukung **WhatsApp Native Motion Photo (`AssociationType.MOTION_PHOTO`)**, **Google/Android Motion Photo v2 JPEG (XMP + embedded MP4)**, **PTV Video Note**, dan **Auto-Loop GIF**!
+- 🎛️ **Full Interactive Suite**: NativeFlow (`quick_reply`, `single_select`, `cta_url`, `cta_copy`, `cta_call`, `open_webview`, `galaxy_message` WhatsApp Flows, `cta_reminder`, `address_message`, `send_location`, `catalog_message`, `cta_catalog`, `review_and_pay`, `payment_info`, `call_permission_request`, `form_message`), Legacy Buttons, Lists, Templates, **Swipeable Carousel**, dan shorthand kompatibel mod lain (`{ text, buttons }`, `{ text, interactiveButtons }`, `{ text, sections }`)!
+- 🧠 **AI Rich Response (`sendRichResponse` & `ai: true`)**: Tabel native WhatsApp, Syntax-Highlighted Code Block, LaTeX, Map, Inline Image, dan `<bot biz_bot="1"/>` badge!
+- 🎞️ **Album, HD Dual Upload, Image Poll, Sound Sticker & EXIF**: `sendAlbum`, `sendHDImage`, `sendHDVideo`, `sendImagePoll`, `sendStickerWithExif` (zero-dependency pure TS WebP RIFF EXIF writer!), `sendVoiceNote` dengan waveform otomatis, `sendViewOnce` & `readViewOnce`!
+- 📢 **Status Mention, Group Status, Channel/Newsletter, Communities & VoIP Calls**: `sendStatusMention` (auto-resolve anggota grup!), `sendGroupStatus`, `sendNewsletterInvite`, `sendEvent`, `sendRequestPayment`, `sendPaymentInvite`, `sendOrder`, `sendPollResult`, `sendScheduledCall`, `sendSpoiler`, `sendLiveLocation`, `sendContact`!
+- 🔗 **Built-in Fullscreen Channel Media Attribution**: Seluruh media foto, video, PTV, dan Live Photo otomatis menyertakan anotasi saluran resmi **Noya Company's** (`https://whatsapp.com/channel/0029VbCQC7D9RZAOyYQTcg1P`) pada tombol **Lihat saluran** di mode layar penuh tanpa label *Diteruskan* di bubble chat.
+- 🧩 **Message Serializer & Bot Automation**: `sock.serializeMessage(msg)` (`m.reply`, `m.react`, `m.download`, `m.edit`, `m.delete`, `m.pin`, `m.quoted`, `m.clickedId`), `createFakeQuoted`, `enableAntiCall`, `enableAutoRead`, `enableAntiDelete`, `tagAll`, `hidetag`, `resolveLid` / `resolvePn`!
 
-Join the WhiskeySockets Discord community via the link: https://whiskey.so/discord
+---
 
-# Usage
+## 🚀 Cara Menjalankan Demo Bot (`LILY-MIAW`)
 
-> **For production, I recommend [Polymorfa](https://polymorfa.com).** I'm Rajeh ([@purpshell](https://github.com/purpshell)), a Baileys maintainer and Polymorfa's co-founder. It hosts your WhatsApp connections and keeps up with protocol changes for you. Baileys stays open source under WhiskeySockets. [Why I recommend it](https://baileys.wiki/production).
+```bash
+# Build library
+pnpm run build
 
-You may refer to the https://baileys.wiki guide.
+# Jalankan demo bot LilyBails (otomatis minta nomor WA & pairing dengan kode LILY-MIAW)
+pnpm run demo
+```
 
-To migrate to v7.0.x: https://baileys.wiki/migration/v7
+Atau jalankan langsung dengan nomor WA:
+```bash
+WA_PHONE=6281234567890 pnpm run demo
+```
 
-To migrate to v7.1.x: https://baileys.wiki/migration/v7-1-0
+Buka WhatsApp di HP → **Perangkat Tertaut (Linked Devices)** → **Tautkan Perangkat** → **Tautkan dengan nomor telepon saja** → masukkan kode **`LILY-MIAW`**!
 
-To migrate to v7.2.x: https://baileys.wiki/migration/v7-2-0
+---
 
-**Use 7.2.2 or later.** Versions 7.1.1 to 7.2.1 have a [critical vulnerability](https://github.com/WhiskeySockets/Baileys/security/advisories/GHSA-gr39-hf76-ppfv), and versions before 7.0.2 have several others. [View all advisories](https://github.com/WhiskeySockets/Baileys/security/advisories).
+## 💻 Contoh Penggunaan Cepat
 
-# Docs, Protocol Browser & AI Agents
+### 1. Koneksi Cepat dengan Kode `LILYMIAW`
+```ts
+import { startLilySocket } from '@lilymiaw/baileys'
 
-- [baileys.wiki/llms.txt](https://baileys.wiki/llms.txt): index of the documentation for AI agents.
-- [baileys.wiki/mcp](https://baileys.wiki/mcp): MCP server that searches the documentation.
-- [Sentinel Protocol Browser](https://sentinel.polymorfa.com/protocol/explorer?kind=proto-message): free public browser for WhatsApp Web's protobuf messages and MEX queries, run by Polymorfa.
-- [Project status](https://baileys.wiki/status): who maintains Baileys and how releases are made.
-- [Run Baileys in production](https://baileys.wiki/production): self-hosting checklist and managed option.
+const sock = await startLilySocket({
+	authPath: './lilybails_session',
+	phoneNumber: '6281234567890',
+	pairingCode: 'LILYMIAW', // default otomatis LILYMIAW (LILY-MIAW)
+	enableGames: true
+})
+```
 
-# Sponsor
+### 2. Main Game Klik Langsung di WA + HTML5 WebView Arcade
+```ts
+// Game klik langsung di chat WhatsApp (Tic-Tac-Toe, Bom Klik, Quiz, Suit, Blackjack, RPG, Slot, Tebak Angka)
+await sock.lily.game.sendArcadeMenu(sock, jid)
+await sock.lily.game.startGame(sock, jid, 'tictactoe', senderJid)
 
-If you'd like to financially support this project, you can do so by supporting the current maintainer [here](https://purpshell.dev/sponsor).
+// Game HTML5 Canvas yang terbuka langsung di dalam WhatsApp WebView (open_webview)
+const webServer = sock.lily.createWebGameServer({ port: 3737, publicUrl: 'https://arcade.domainkamu.com' })
+await webServer.start()
+await webServer.sendWebGameButton(sock, jid, 'lily-jump', { playerName: 'Yasin' })
+```
 
-# Disclaimer
-> **Caution:** This project is not affiliated, associated, authorized, endorsed by, or in any way officially connected with WhatsApp or any of its subsidiaries or its affiliates.
-> The official WhatsApp website can be found at whatsapp.com. "WhatsApp" as well as related names, marks, emblems and images are registered trademarks of their respective owners.
->
-> The maintainers of Baileys do not in any way condone the use of this application in practices that violate the Terms of Service of WhatsApp. The maintainers of this application call upon the personal responsibility of its users to use this application in a fair way, as it is intended to be used.
-> Use at your own discretion. Do not spam people with this. We discourage any stalkerware, bulk or automated messaging usage.
+### 3. Video to Live Photo (Motion Photo)
+```ts
+// Native WhatsApp Live Photo (imageMessage + MOTION_PHOTO child video)
+await sock.sendLivePhoto(jid, {
+	video: './clip.mp4',
+	mode: 'native', // 'native' | 'motion_jpeg' | 'both' | 'ptv' | 'gif'
+	caption: '📸 Live Photo dari Video!'
+})
+```
 
-# License
-Copyright (c) 2026 Rajeh Taher/WhiskeySockets
+### 4. Interactive Buttons, Carousel, WebView, Flows & AI Rich Response
+```ts
+// Shorthand mod Baileys
+await sock.sendMessage(jid, {
+	text: 'Pilih menu di bawah!',
+	footer: 'LilyBails ✨',
+	interactiveButtons: [
+		{ type: 'quick_reply', id: 'btn_1', text: '✨ Klik Aku' },
+		{ type: 'cta_copy', text: '📋 Salin Kode', code: 'LILYMIAW' }
+	]
+})
 
-Licensed under the MIT License:
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+// AI Rich Response (Tabel + Code Block + <bot biz_bot="1"/>)
+await sock.sendRichResponse(jid, [
+	{ type: 'text', text: 'Hasil Analisis LilyBails:' },
+	{ type: 'table', title: 'Statistik', headers: ['Item', 'Nilai'], rows: [['Speed', '⚡ Fast'], ['Mode', '🐱 Lily']] },
+	{ type: 'code', language: 'ts', code: `console.log('LILYMIAW!')` }
+])
+```
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+### 5. Album, HD Media, Image Poll, Sticker EXIF, Status Mention, View-Once
+```ts
+// 1 baris kirim Album
+await sock.sendAlbum(jid, [
+	{ image: { url: './foto1.jpg' }, caption: 'Foto 1' },
+	{ image: { url: './foto2.jpg' }, caption: 'Foto 2' }
+])
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+// Sticker dengan EXIF tanpa dependency tambahan
+await sock.sendStickerWithExif(jid, './gambar.png', { packname: 'LilyBails', author: 'LilyMiaw' })
 
-Thus, the maintainers of the project can't be held liable for any potential misuse of this project.
+// Status Mention (otomatis ambil semua anggota grup!)
+await sock.sendStatusMention(['120363xxxx@g.us'], { text: 'Halo semua dari status LilyBails!' })
+
+// Baca View-Once
+const vo = readViewOnce(msg, sock)
+if (vo.isViewOnce) {
+	const buffer = await vo.download()
+}
+```

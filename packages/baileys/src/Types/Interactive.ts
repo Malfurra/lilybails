@@ -53,6 +53,49 @@ export type NativeFlowButton =
 	| { type: 'single_select'; title: string; sections: NativeFlowListSection[] }
 	/** Shown only by the phone apps; WA Web asks the user to open the phone */
 	| { type: 'send_location'; text?: string }
+	/** Opens an HTML5 page / mini-game inside WhatsApp's built-in in-app WebView */
+	| {
+			type: 'open_webview'
+			title: string
+			url: string
+			inAppWebview?: boolean
+			presentation?: 'full' | 'tall' | 'compact'
+	  }
+	/** Launches a multi-screen WhatsApp Flow (`galaxy_message`) right inside chat */
+	| {
+			type: 'flow'
+			text: string
+			flowId: string
+			flowToken?: string
+			flowAction?: 'navigate' | 'data_exchange'
+			screen?: string
+			data?: Record<string, unknown>
+			mode?: 'published' | 'draft'
+			flowMessageVersion?: string
+	  }
+	| { type: 'cta_reminder'; text: string; id?: string }
+	| { type: 'cta_cancel_reminder'; text: string; id?: string }
+	| { type: 'address_message'; text?: string; id?: string }
+	| { type: 'catalog_message'; text?: string; thumbnailProductRetailerId?: string }
+	| { type: 'cta_catalog'; businessPhoneNumber: string; text?: string }
+	| {
+			type: 'review_and_pay'
+			referenceId: string
+			currency: string
+			totalAmount: number
+			items: Array<{ name: string; amount: number; quantity: number; retailerId?: string }>
+			orderType?: 'physical-goods' | 'digital-goods'
+			paymentConfiguration?: string
+	  }
+	| {
+			type: 'payment_info'
+			referenceId: string
+			currency: string
+			totalAmount: number
+			paymentSettings?: Record<string, unknown>[]
+	  }
+	| { type: 'call_permission_request'; hasMultiple?: boolean }
+	| { type: 'form_message'; title: string; id?: string; fields?: Record<string, unknown>[] }
 	| { name: string; buttonParamsJson?: string; params?: Record<string, unknown> }
 
 export type NativeFlowOptions = {

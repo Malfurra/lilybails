@@ -6,6 +6,7 @@ import { promisify } from 'util'
 import {
 	DEF_CALLBACK_PREFIX,
 	DEF_TAG_PREFIX,
+	DEFAULT_PAIRING_CODE,
 	INITIAL_PREKEY_COUNT,
 	MIN_PREKEY_COUNT,
 	NOISE_WA_HEADER,
@@ -1303,15 +1304,29 @@ export const makeSocket = (config: SocketConfig) => {
 	}
 
 	const requestPairingCode = async (phoneNumber: string, customPairingCode?: string): Promise<string> => {
-		const pairingCode = customPairingCode ?? bytesToCrockford(randomBytes(5))
+		const sanitizedPhone = phoneNumber.replace(/[^0-9]/g, '')
+		if (!sanitizedPhone) {
+			throw new Error('Phone number must contain digits (e.g. 6281234567890)')
+		}
 
-		if (customPairingCode && customPairingCode?.length !== 8) {
+		const rawCode =
+			customPairingCode === 'RANDOM'
+				? bytesToCrockford(randomBytes(5))
+				: customPairingCode !== undefined
+					? customPairingCode
+					: config.defaultPairingCode === null
+						? bytesToCrockford(randomBytes(5))
+						: (config.defaultPairingCode ?? DEFAULT_PAIRING_CODE)
+
+		const pairingCode = rawCode.replace(/[^A-Za-z0-9]/g, '').toUpperCase()
+
+		if (pairingCode.length !== 8) {
 			throw new Error('Custom pairing code must be exactly 8 chars')
 		}
 
 		const previous = { me: authState.creds.me, pairingCode: authState.creds.pairingCode }
 		const me = {
-			id: jidEncode(phoneNumber, 's.whatsapp.net'),
+			id: jidEncode(sanitizedPhone, 's.whatsapp.net'),
 			name: '~'
 		}
 		authState.creds.pairingCode = pairingCode

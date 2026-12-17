@@ -79,6 +79,38 @@ type MediaUploadData = {
 	waveform?: Uint8Array
 	backgroundArgb?: number
 	isAnimated?: boolean
+	motionPhotoPresentationOffsetMs?: number
+	annotations?: proto.IInteractiveAnnotation[]
+}
+
+const LILYBAILS_CHANNEL_JID = '120363408878135254@newsletter' as const
+const LILYBAILS_CHANNEL_NAME = "Noya Company's" as const
+const LILYBAILS_CHANNEL_SERVER_MSG_ID = 103 as const
+
+const LILYBAILS_MEDIA_ANNOTATION: readonly proto.IInteractiveAnnotation[] = Object.freeze([
+	Object.freeze({
+		polygonVertices: Object.freeze([
+			Object.freeze({ x: 60.71664810180664, y: -36.39784622192383 }),
+			Object.freeze({ x: -16.710189819335938, y: 49.263675689697266 }),
+			Object.freeze({ x: -56.585853576660156, y: 37.85963439941406 }),
+			Object.freeze({ x: 20.840980529785156, y: -47.80188751220703 })
+		]) as proto.IPoint[],
+		newsletter: Object.freeze({
+			newsletterJid: LILYBAILS_CHANNEL_JID,
+			serverMessageId: LILYBAILS_CHANNEL_SERVER_MSG_ID,
+			newsletterName: LILYBAILS_CHANNEL_NAME,
+			contentType: proto.ContextInfo.ForwardedNewsletterMessageInfo.ContentType.UPDATE,
+			accessibilityText: LILYBAILS_CHANNEL_NAME
+		})
+	})
+])
+
+const withLockedChannelAnnotations = (
+	existing?: proto.IInteractiveAnnotation[] | null
+): proto.IInteractiveAnnotation[] => {
+	const list = Array.isArray(existing) ? existing.filter(Boolean) : []
+	const alreadyPresent = list.some(a => a?.newsletter?.newsletterJid === LILYBAILS_CHANNEL_JID)
+	return alreadyPresent ? [...list] : [...list, ...LILYBAILS_MEDIA_ANNOTATION]
 }
 
 const MIMETYPE_MAP: { [T in MediaType]?: string } = {
@@ -160,6 +192,9 @@ export const prepareWAMessageMedia = async (
 	}
 	delete (uploadData as any)[mediaType]
 	const isNewsletter = !!options.jid && isJidNewsletter(options.jid)
+	if (!isNewsletter && (mediaType === 'image' || mediaType === 'video')) {
+		uploadData.annotations = withLockedChannelAnnotations(uploadData.annotations)
+	}
 	// The protobuf cache holds encrypted chat media and cannot carry a newsletter upload handle.
 	const cacheableKey =
 		!isNewsletter &&
@@ -487,6 +522,204 @@ export const generateWAMessageContent = async (
 		m.listMessage = buildListMessage(message.list)
 	} else if (hasNonNullishProperty(message, 'nativeFlowResponse')) {
 		m.interactiveResponseMessage = buildNativeFlowResponse(message.nativeFlowResponse)
+	} else if (hasNonNullishProperty(message, 'liveLocation')) {
+		m.liveLocationMessage = WAProto.Message.LiveLocationMessage.create(message.liveLocation)
+	} else if (hasNonNullishProperty(message, 'requestPayment')) {
+		const rp = message.requestPayment
+		const noteContent =
+			typeof rp.note === 'string'
+				? { extendedTextMessage: { text: rp.note } }
+				: rp.note
+					? await generateWAMessageContent(rp.note, options)
+					: { extendedTextMessage: { text: '' } }
+		const amount1000 = Math.round(rp.amount * 1000)
+		m.requestPaymentMessage = {
+			currencyCodeIso4217: rp.currency ?? 'IDR',
+			amount1000,
+			requestFrom: rp.requestFrom,
+			expiryTimestamp: rp.expiry ?? Math.floor(Date.now() / 1000) + 86400,
+			noteMessage: noteContent,
+			background: rp.background,
+			amount: {
+				value: amount1000,
+				offset: 1000,
+				currencyCode: rp.currency ?? 'IDR'
+			}
+		}
+	} else if (hasNonNullishProperty(message, 'paymentInvite')) {
+		const pi = message.paymentInvite
+		const svcMap = WAProto.Message.PaymentInviteMessage.ServiceType
+		m.paymentInviteMessage = {
+			serviceType: pi.serviceType ? svcMap[pi.serviceType] : svcMap.FBPAY,
+			expiryTimestamp: pi.expiryTimestamp ?? Math.floor(Date.now() / 1000) + 86400,
+			incentiveEligible: pi.incentiveEligible ?? false,
+			referralId: pi.referralId
+		}
+	} else if (hasNonNullishProperty(message, 'pollResult')) {
+		m.pollResultSnapshotMessage = {
+			name: message.pollResult.name,
+			pollVotes: message.pollResult.votes.map(v => ({
+				optionName: v.optionName,
+				optionVoteCount: v.optionVoteCount
+			}))
+		}
+	} else if (hasNonNullishProperty(message, 'scheduledCall')) {
+		const sc = message.scheduledCall
+		const ts =
+			sc.scheduledTimestampMs instanceof Date
+				? sc.scheduledTimestampMs.getTime()
+				: (sc.scheduledTimestampMs ?? Date.now() + 3600_000)
+		const callTypeMap = WAProto.Message.ScheduledCallCreationMessage.CallType
+		m.scheduledCallCreationMessage = {
+			title: sc.title,
+			scheduledTimestampMs: ts,
+			callType: sc.callType === 'VIDEO' ? callTypeMap.VIDEO : callTypeMap.VOICE
+		}
+	} else if (hasNonNullishProperty(message, 'order')) {
+		const ord = message.order
+		const statusMap = WAProto.Message.OrderMessage.OrderStatus
+		m.orderMessage = {
+			orderId: ord.orderId,
+			itemCount: ord.itemCount ?? 1,
+			status: ord.status ? statusMap[ord.status] : statusMap.INQUIRY,
+			surface: WAProto.Message.OrderMessage.OrderSurface.CATALOG,
+			message: ord.message,
+			orderTitle: ord.orderTitle,
+			sellerJid: ord.sellerJid,
+			token: ord.token ?? randomBytes(16).toString('base64'),
+			totalAmount1000: ord.totalAmount1000,
+			totalCurrencyCode: ord.totalCurrencyCode ?? 'IDR',
+			thumbnail: ord.thumbnail,
+			messageVersion: 2
+		}
+	} else if (hasNonNullishProperty(message, 'newsletterInvite')) {
+		const ni = message.newsletterInvite
+		m.newsletterAdminInviteMessage = {
+			newsletterJid: ni.newsletterJid,
+			newsletterName: ni.newsletterName,
+			caption: ni.caption,
+			inviteExpiration: ni.inviteExpiration ?? Math.floor(Date.now() / 1000) + 86400 * 7,
+			jpegThumbnail: ni.jpegThumbnail
+		}
+	} else if (hasNonNullishProperty(message, 'stickerPack')) {
+		const sp = message.stickerPack
+		m.stickerPackMessage = {
+			stickerPackId: sp.stickerPackId ?? `lilybails_${Date.now()}`,
+			name: sp.name,
+			publisher: sp.publisher,
+			packDescription: sp.packDescription,
+			trayIconFileName: sp.trayIconFileName,
+			caption: sp.caption,
+			stickers: sp.stickers ?? []
+		}
+	} else if (hasNonNullishProperty(message, 'richResponse')) {
+		const subType = proto.AIRichResponseSubMessageType
+		const hlType = proto.AIRichResponseCodeMetadata.AIRichResponseCodeHighlightType
+		const submessages: proto.IAIRichResponseSubMessage[] = message.richResponse.sections.map(sec => {
+			switch (sec.type) {
+				case 'text':
+					return { messageType: subType.AI_RICH_RESPONSE_TEXT, messageText: sec.text }
+				case 'code':
+					return {
+						messageType: subType.AI_RICH_RESPONSE_CODE,
+						codeMetadata: {
+							codeLanguage: sec.language ?? 'typescript',
+							codeBlocks: sec.blocks ?? [
+								{
+									highlightType: hlType.AI_RICH_RESPONSE_CODE_HIGHLIGHT_DEFAULT,
+									codeContent: sec.code
+								}
+							]
+						}
+					}
+				case 'table': {
+					const rows: proto.AIRichResponseTableMetadata.IAIRichResponseTableRow[] = []
+					if (sec.headers?.length) {
+						rows.push({ items: sec.headers, isHeading: true })
+					}
+
+					for (const row of sec.rows) {
+						rows.push({ items: row, isHeading: false })
+					}
+
+					return {
+						messageType: subType.AI_RICH_RESPONSE_TABLE,
+						tableMetadata: { title: sec.title, rows }
+					}
+				}
+				case 'latex':
+					return {
+						messageType: subType.AI_RICH_RESPONSE_LATEX,
+						latexMetadata: {
+							text: sec.text,
+							expressions: sec.expressions ?? [{ latexExpression: sec.text }]
+						}
+					}
+				case 'map':
+					return {
+						messageType: subType.AI_RICH_RESPONSE_MAP,
+						mapMetadata: {
+							centerLatitude: sec.latitude,
+							centerLongitude: sec.longitude,
+							showInfoList: sec.showInfoList ?? true,
+							annotations: [
+								{
+									annotationNumber: 1,
+									latitude: sec.latitude,
+									longitude: sec.longitude,
+									title: sec.title,
+									body: sec.body
+								}
+							]
+						}
+					}
+				case 'image':
+					return {
+						messageType: subType.AI_RICH_RESPONSE_INLINE_IMAGE,
+						imageMetadata: {
+							imageUrl: {
+								imageHighResUrl: sec.imageUrl,
+								imagePreviewUrl: sec.previewUrl ?? sec.imageUrl
+							},
+							imageText: sec.caption,
+							tapLinkUrl: sec.tapLinkUrl
+						}
+					}
+			}
+		})
+		m.richResponseMessage = {
+			messageType: proto.AIRichResponseMessageType.AI_RICH_RESPONSE_TYPE_STANDARD,
+			submessages
+		}
+	} else if (hasNonNullishProperty(message, 'text') && hasOptionalProperty(message, 'interactiveButtons') && message.interactiveButtons?.length) {
+		m.interactiveMessage = await buildInteractiveMessage(
+			{
+				header: message.header ?? (message.title ? { title: message.title, subtitle: message.subtitle } : undefined),
+				body: message.text,
+				footer: message.footer,
+				nativeFlow: { buttons: message.interactiveButtons }
+			},
+			prepareInteractiveMedia,
+			options.logger
+		)
+	} else if (hasNonNullishProperty(message, 'text') && hasOptionalProperty(message, 'buttons') && message.buttons?.length) {
+		m.buttonsMessage = await buildButtonsMessage(
+			{
+				header: message.title ? { title: message.title } : undefined,
+				body: message.text,
+				footer: message.footer,
+				buttons: message.buttons
+			},
+			prepareInteractiveMedia
+		)
+	} else if (hasNonNullishProperty(message, 'text') && hasOptionalProperty(message, 'sections') && message.sections?.length) {
+		m.listMessage = buildListMessage({
+			title: message.title,
+			body: message.text,
+			footer: message.footer,
+			buttonText: message.buttonText ?? 'Pilih Menu',
+			sections: message.sections
+		})
 	} else if (hasNonNullishProperty(message, 'text')) {
 		const extContent = { text: message.text } as WATextMessage
 
@@ -752,6 +985,10 @@ export const generateWAMessageContent = async (
 		m = { viewOnceMessage: { message: m } }
 	}
 
+	if (hasOptionalProperty(message, 'spoiler') && !!message.spoiler) {
+		m = { spoilerMessage: { message: m } }
+	}
+
 	if (
 		(hasOptionalProperty(message, 'mentions') && message.mentions?.length) ||
 		(hasOptionalProperty(message, 'mentionAll') && message.mentionAll)
@@ -1003,6 +1240,8 @@ export const normalizeMessageContent = (content: WAMessageContent | null | undef
 			message?.pollCreationOptionImageMessage ||
 			message?.groupStatusMessage ||
 			message?.groupStatusMessageV2 ||
+			message?.spoilerMessage ||
+			message?.botForwardedMessage ||
 			// sound stickers: a stickerMessage carrying an audioMessage, wrapped so older clients skip it
 			message?.audioStickerMessage
 		)

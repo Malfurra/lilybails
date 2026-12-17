@@ -1,15 +1,15 @@
 import { DEFAULT_CONNECTION_CONFIG } from '../Defaults'
 import type { SocketStatus, UserFacingSocketConfig } from '../Types'
-import { makeCommunitiesSocket } from './communities'
+import { makeLilySocket } from './lily'
 
-// export the last socket layer
+// export the last socket layer (LilyBails supercharged socket wrapping all Baileys layers)
 const makeWASocket = (config: UserFacingSocketConfig) => {
 	const newConfig = {
 		...DEFAULT_CONNECTION_CONFIG,
 		...config
 	}
 
-	const sock = makeCommunitiesSocket(newConfig)
+	const sock = makeLilySocket(newConfig)
 	// the socket layers copy each other with `...sock`, which turns getters into the
 	// value they had when the socket was created; define the live ones on the final object
 	const { creds } = sock.authState
@@ -30,4 +30,5 @@ const makeWASocket = (config: UserFacingSocketConfig) => {
 	}
 }
 
+export { makeLilySocket }
 export default makeWASocket

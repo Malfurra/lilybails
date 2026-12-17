@@ -67,7 +67,7 @@
 	"devDependencies": {
 		"@types/node": "^22.0.0",
 		"@types/ws": "8.18.1",
-		"baileys": "workspace:*",
+		"baileys": "workspace:@lilymiaw/baileys@*",
 		"node-datachannel": "0.33.6",
 		"tsx": "^4.20.0",
 		"typescript": "^5.9.0"

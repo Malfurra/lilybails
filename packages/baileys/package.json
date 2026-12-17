@@ -1,13 +1,18 @@
 {
-  "name": "baileys",
+  "name": "@lilymiaw/baileys",
   "type": "module",
-  "version": "7.2.2",
-  "description": "TypeScript library for the WhatsApp Web API, actively maintained by WhiskeySockets. Docs: https://baileys.wiki",
+  "version": "1.1.0",
+  "description": "LilyBails — Full-featured modded Baileys WhatsApp Web library with clickable in-WA games, video-to-live-photo, flows, carousels, albums, channels, VoIP, and LILYMIAW custom pairing.",
   "keywords": [
+    "lilybails",
     "baileys",
+    "baileys-mod",
     "whatsapp",
     "whatsapp-web",
     "whatsapp-api",
+    "whatsapp-bot",
+    "interactive-messages",
+    "live-photo",
     "typescript",
     "signal-protocol",
     "automation"
@@ -25,6 +30,9 @@
   ],
   "license": "MIT",
   "author": "Rajeh Taher",
+  "publishConfig": {
+    "access": "public"
+  },
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
   "files": [
@@ -44,6 +52,7 @@
     "changelog:preview": "conventional-changelog -p angular -u",
     "changelog:update": "conventional-changelog -p angular -i CHANGELOG.md -s -r 0",
     "example": "tsx ./Example/example.ts",
+    "demo": "tsx ./Example/lilybails-demo.ts",
     "gen:protobuf": "pnpm --filter protococktail generate",
     "format": "prettier --write \"src/**/*.{ts,js,json,md}\"",
     "lint": "tsc && eslint src --ext .js,.ts",
@@ -51,7 +60,7 @@
     "prepack": "npm run build",
     "preinstall": "node ./engine-requirements.js",
     "release": "release-it",
-    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --testMatch '**/*.test.ts'",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "test:e2e": "NODE_TLS_REJECT_UNAUTHORIZED=0 node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --forceExit --testMatch '**/*.test-e2e.ts'",
     "update:version": "tsx ./scripts/update-version.ts"
   },
