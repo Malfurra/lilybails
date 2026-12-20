@@ -5,7 +5,7 @@ import type { AuthenticationState, SocketConfig, WAVersion } from '../Types'
 import { Browsers } from '../Utils/browser-utils'
 import logger from '../Utils/logger'
 
-const version = [2, 3000, 1058448691]
+const version = [2, 3000, 1060053196]
 
 export const LILYBAILS_NAME = 'lilybails'
 export const LILYBAILS_VERSION = '1.1.0'
