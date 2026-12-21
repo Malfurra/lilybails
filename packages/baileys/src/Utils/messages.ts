@@ -1160,8 +1160,10 @@ export const generateWAMessageFromContent = (
 	// an already wrapped post (e.g. a stored one being regenerated) is still a post, not an addon
 	const isGroupStatusPost = !!options.groupStatus && (hasGroupStatusWrapper(message) || !isGroupStatusAddon(message))
 	if (options.groupStatus) {
-		if (!isJidGroup(jid)) {
-			throw new Boom('Group statuses can only be sent to a group', { statusCode: 400 })
+		// Channel ("status saluran") posts use the same wrapper as group
+		// statuses, addressed to the @newsletter JID.
+		if (!isJidGroup(jid) && !isJidNewsletter(jid)) {
+			throw new Boom('Group statuses can only be sent to a group or channel', { statusCode: 400 })
 		}
 
 		message = wrapGroupStatusMessage(message)

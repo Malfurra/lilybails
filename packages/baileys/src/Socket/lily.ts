@@ -615,6 +615,15 @@ export const makeLilySocket = (config: SocketConfig) => {
 		options?: MiscMessageGenerationOptions
 	) => sock.sendMessage(groupJid, content, { ...options, groupStatus: true })
 
+	// Channel status ("status saluran"): a status post published as the
+	// channel itself. Same wire format as a group status, addressed to
+	// the @newsletter JID. The account must be a channel admin.
+	const sendChannelStatus = (
+		channelJid: string,
+		content: AnyMessageContent,
+		options?: MiscMessageGenerationOptions
+	) => sock.sendMessage(channelJid, content, { ...options, groupStatus: true })
+
 	// ---- Group, Presence & LID/PN Helpers ----
 
 	const getGroupAdmins = async (groupJid: string): Promise<string[]> => {
@@ -818,6 +827,7 @@ export const makeLilySocket = (config: SocketConfig) => {
 		// Status & Group helpers
 		sendStatusMention,
 		sendGroupStatus,
+		sendChannelStatus,
 		getGroupAdmins,
 		isGroupAdmin,
 		hidetag,
