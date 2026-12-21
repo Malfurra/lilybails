@@ -1198,6 +1198,12 @@ export const makeMessagesSocket = (
 					meta.is_wamo_sub = 'true'
 				}
 
+				// Channel status ("status saluran"): same wrapper + stanza
+				// flag as a group status, addressed to the newsletter.
+				if (!newsletterMutation && (groupStatus || hasGroupStatusWrapper(patched))) {
+					meta.is_group_status = 'true'
+				}
+
 				if (Object.keys(meta).length) {
 					binaryNodeContent.push({ tag: 'meta', attrs: meta })
 				}
@@ -2551,8 +2557,8 @@ export const makeMessagesSocket = (
 			} else {
 				const isDeleteMsg = 'delete' in content && !!content.delete
 				const isEditMsg = 'edit' in content && !!content.edit
-				if (options.groupStatus && !isJidGroup(jid)) {
-					throw new Boom('Group statuses can only be sent to a group', { statusCode: 400 })
+				if (options.groupStatus && !isJidGroup(jid) && !isJidNewsletter(jid)) {
+					throw new Boom('Group statuses can only be sent to a group or channel', { statusCode: 400 })
 				}
 
 				const statusMentions = [...new Set(options.statusMentions ?? [])]

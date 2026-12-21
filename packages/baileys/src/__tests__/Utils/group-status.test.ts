@@ -117,6 +117,16 @@ describe('generateWAMessageFromContent with groupStatus', () => {
 		expect(msg.isGroupStatus).toBeUndefined()
 	})
 
+	it('accepts a newsletter jid as a channel status', () => {
+		const msg = generateWAMessageFromContent(
+			'120363408878135254@newsletter',
+			{ conversation: 'status saluran' },
+			{ userJid: '1@s.whatsapp.net', groupStatus: true }
+		)
+		expect(msg.isGroupStatus).toBe(true)
+		expect(msg.message?.groupStatusMessageV2?.message?.extendedTextMessage?.text).toBe('status saluran')
+	})
+
 	it('refuses a non-group jid', () => {
 		expect(() =>
 			generateWAMessageFromContent(
@@ -124,7 +134,7 @@ describe('generateWAMessageFromContent with groupStatus', () => {
 				{ conversation: 'x' },
 				{ userJid: '1@s.whatsapp.net', groupStatus: true }
 			)
-		).toThrow('Group statuses can only be sent to a group')
+		).toThrow('Group statuses can only be sent to a group or channel')
 	})
 })
 
