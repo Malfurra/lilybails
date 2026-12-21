@@ -648,7 +648,6 @@ export const makeLilySocket = (config: SocketConfig) => {
 		} as AnyMessageContent
 		const inner = await generateWAMessageContent(attributed, {
 			upload,
-			userJid: sock.user?.id || '',
 			jid: channelJid,
 			...options
 		})
