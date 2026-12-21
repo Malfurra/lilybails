@@ -52,6 +52,12 @@
 			"reason": "WhatsApp Web version, bumped by the update-version workflow"
 		},
 		{
+			"check": "runtime",
+			"kind": "value-changed",
+			"id": "*:DEFAULT_CONNECTION_CONFIG.browser[*]",
+			"reason": "LilyBails branding: default browser identity is LilyBails, not upstream Mac OS"
+		},
+		{
 			"check": "types",
 			"kind": "value-incompatible",
 			"id": "*:hasNonNullishProperty",

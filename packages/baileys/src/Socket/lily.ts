@@ -27,8 +27,11 @@ import { buildVCard, type VCardContactInput } from '../Lily/quoted'
 import { type SerializeOptions, serializeMessage } from '../Lily/serializer'
 import { mediaToWebpSticker, type StickerExifMetadata } from '../Lily/sticker-exif'
 import { LilyWebGameServer, type LilyWebGameServerOptions } from '../Lily/webgame-server'
+import { Boom } from '@hapi/boom'
 import { formatPairingCode } from '../Utils/browser-utils'
 import { sha256 } from '../Utils/crypto'
+import { encodeNewsletterMessage, generateMessageIDV2 } from '../Utils/generics'
+import { generateWAMessageContent } from '../Utils/messages'
 import { isJidGroup, jidNormalizedUser } from '../WABinary'
 import { makeCommunitiesSocket } from './communities'
 
@@ -616,13 +619,75 @@ export const makeLilySocket = (config: SocketConfig) => {
 	) => sock.sendMessage(groupJid, content, { ...options, groupStatus: true })
 
 	// Channel status ("status saluran"): a status post published as the
-	// channel itself. Same wire format as a group status, addressed to
-	// the @newsletter JID. The account must be a channel admin.
-	const sendChannelStatus = (
+	// channel itself. On the wire this is a <status> stanza addressed to
+	// the @newsletter JID carrying a plaintext message with a
+	// NEWSLETTER_STATUS attribution; the server acks with class="status".
+	// The account must be a channel admin and the channel needs the
+	// CHANNEL_STATUS_PRODUCER capability, otherwise the server acks
+	// without a server_id and stores nothing.
+	const sendChannelStatus = async (
 		channelJid: string,
 		content: AnyMessageContent,
 		options?: MiscMessageGenerationOptions
-	) => sock.sendMessage(channelJid, content, { ...options, groupStatus: true })
+	) => {
+		let mediaHandle: string | undefined
+		const upload = async (...args: Parameters<typeof sock.waUploadToServer>) => {
+			const result = await sock.waUploadToServer(...args)
+			if (args[1]?.newsletter) {
+				mediaHandle = result?.handle ?? mediaHandle
+			}
+			return result
+		}
+		const attributed = {
+			...content,
+			contextInfo: {
+				statusAttributions: [{ type: proto.StatusAttribution?.Type?.NEWSLETTER_STATUS ?? 9 }],
+				featureEligibilities: { canBeReshared: true },
+				...('contextInfo' in content ? content.contextInfo : undefined)
+			}
+		} as AnyMessageContent
+		const inner = await generateWAMessageContent(attributed, {
+			upload,
+			userJid: sock.user?.id || '',
+			jid: channelJid,
+			...options
+		})
+		const mediaType = inner.imageMessage
+			? 'image'
+			: inner.videoMessage
+				? inner.videoMessage.gifPlayback
+					? 'gif'
+					: 'video'
+				: inner.audioMessage
+					? 'audio'
+					: undefined
+		const messageId = generateMessageIDV2(sock.user?.id)
+		const ackPromise = sock.waitForMessage(messageId, 20_000)
+		await sock.sendNode({
+			tag: 'status',
+			attrs: {
+				to: channelJid,
+				id: messageId,
+				type: mediaType ? 'media' : 'text',
+				...(mediaType && mediaHandle ? { media_id: mediaHandle } : {})
+			},
+			content: [
+				{
+					tag: 'plaintext',
+					attrs: mediaType ? { mediatype: mediaType } : {},
+					content: encodeNewsletterMessage(inner)
+				}
+			]
+		})
+		const ack = await ackPromise
+		if (ack?.attrs?.error) {
+			throw new Boom(`Channel status rejected by server (${ack.attrs.error})`, {
+				statusCode: Number(ack.attrs.error) || 400,
+				data: ack
+			})
+		}
+		return { key: { remoteJid: channelJid, fromMe: true, id: messageId }, ack }
+	}
 
 	// ---- Group, Presence & LID/PN Helpers ----
 
