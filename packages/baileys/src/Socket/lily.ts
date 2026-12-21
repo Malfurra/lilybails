@@ -32,7 +32,7 @@ import { formatPairingCode } from '../Utils/browser-utils'
 import { sha256 } from '../Utils/crypto'
 import { encodeNewsletterMessage, generateMessageIDV2 } from '../Utils/generics'
 import { generateWAMessageContent } from '../Utils/messages'
-import { isJidGroup, jidNormalizedUser } from '../WABinary'
+import { type BinaryNode, isJidGroup, jidNormalizedUser } from '../WABinary'
 import { makeCommunitiesSocket } from './communities'
 
 export type SendLivePhotoOptions = {
@@ -661,7 +661,7 @@ export const makeLilySocket = (config: SocketConfig) => {
 					? 'audio'
 					: undefined
 		const messageId = generateMessageIDV2(sock.user?.id)
-		const ackPromise = sock.waitForMessage(messageId, 20_000)
+		const ackPromise = sock.waitForMessage<BinaryNode>(messageId, 20_000)
 		await sock.sendNode({
 			tag: 'status',
 			attrs: {
