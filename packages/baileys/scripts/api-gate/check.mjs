@@ -6,7 +6,7 @@
 
 import { execFile, execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { cpus } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
@@ -157,9 +157,16 @@ const installTarball = (tgz, projectDir, localDeps = []) => {
 		],
 		{ cwd: projectDir }
 	)
+	// The candidate publishes as @lilymiaw/baileys; alias it to `baileys` so the
+	// gate compares it against the upstream baseline under one name.
+	const scopedDir = join(projectDir, 'node_modules', '@lilymiaw', 'baileys')
+	const plainDir = join(projectDir, 'node_modules', 'baileys')
+	if (!existsSync(plainDir) && existsSync(scopedDir)) {
+		symlinkSync(scopedDir, plainDir, 'dir')
+	}
 	// ESM entry that resolves `baileys` exactly like a consumer's `import ... from 'baileys'`
 	writeFileSync(join(projectDir, 'root-entry.mjs'), "export * from 'baileys'\nexport { default } from 'baileys'\n")
-	return join(projectDir, 'node_modules', 'baileys')
+	return plainDir
 }
 
 const globToRegExp = glob => new RegExp(`^${glob.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`)
