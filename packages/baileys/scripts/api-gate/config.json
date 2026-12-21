@@ -58,6 +58,18 @@
 			"reason": "LilyBails branding: default browser identity is LilyBails, not upstream Mac OS"
 		},
 		{
+			"check": "runtime",
+			"kind": "value-changed",
+			"id": "*:LILYBAILS_VERSION",
+			"reason": "Package version constant, bumped every release"
+		},
+		{
+			"check": "types",
+			"kind": "value-incompatible",
+			"id": "*:LILYBAILS_VERSION",
+			"reason": "Package version constant, bumped every release"
+		},
+		{
 			"check": "types",
 			"kind": "value-incompatible",
 			"id": "*:hasNonNullishProperty",
