@@ -35,14 +35,14 @@ jobs:
           [[ "$RELEASE_TAG" =~ ^v[0-9] ]] || { echo "::error::$RELEASE_TAG is not a release tag." >&2; exit 1; }
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-      - name: Require the tagged commit to be on master
+      - name: Require the tagged commit to be on main
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_SHA: ${{ steps.release.outputs.sha }}
         run: |
-          status="$(gh api "repos/$GITHUB_REPOSITORY/compare/master...$RELEASE_SHA" --jq .status)"
+          status="$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$RELEASE_SHA" --jq .status)"
           if [ "$status" != "identical" ] && [ "$status" != "behind" ]; then
-            echo "::error::$RELEASE_TAG points at $RELEASE_SHA, which is not on master ($status). Tag a commit on master." >&2
+            echo "::error::$RELEASE_TAG points at $RELEASE_SHA, which is not on main ($status). Tag a commit on main." >&2
             exit 1
           fi
 
