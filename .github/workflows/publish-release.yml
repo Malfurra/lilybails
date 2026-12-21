@@ -124,7 +124,7 @@ jobs:
         run: |
           node scripts/api-gate/check.mjs --work-dir "$RUNNER_TEMP/api-gate"
           tarball="$(ls "$RUNNER_TEMP"/api-gate/candidate/pack/*.tgz)"
-          node scripts/api-gate/check.mjs --work-dir "$RUNNER_TEMP/api-gate" --baseline baileys@latest --candidate "$tarball"
+          node scripts/api-gate/check.mjs --work-dir "$RUNNER_TEMP/api-gate" --baseline @lilymiaw/baileys@latest --candidate "$tarball"
 
       # Each publish is skipped when that version is already on npm, so a rerun finishes a
       # release that failed partway instead of failing on the package that did go out.
